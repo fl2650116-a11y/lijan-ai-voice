@@ -4,6 +4,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const apiKey = process.env.FISH_API_KEY;
+  const referenceId = process.env.FISH_REFERENCE_ID;
+
+  if (!apiKey || !referenceId) {
+    return res.status(500).json({
+      error: "Missing API Key or Reference ID"
+    });
+  }
+
   try {
     const { text } = req.body || {};
 
@@ -18,21 +27,24 @@ export default async function handler(req, res) {
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.FISH_API_KEY}`,
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
           "model": "s3-pro"
         },
         body: JSON.stringify({
           text,
-          reference_id: process.env.FISH_REFERENCE_ID,
+          reference_id: referenceId,
           format: "mp3"
         })
       }
     );
 
     if (!response.ok) {
+      const errorText = await response.text();
+
       return res.status(response.status).json({
-        error: "Fish Audio request failed"
+        error: "Fish Audio Error",
+        details: errorText
       });
     }
 
@@ -45,7 +57,7 @@ export default async function handler(req, res) {
 
   } catch (error) {
     return res.status(500).json({
-      error: "Audio generation failed"
+      error: error.message
     });
   }
 }
